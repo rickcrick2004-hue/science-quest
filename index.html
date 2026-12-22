@@ -16,6 +16,10 @@
 .labpic{width:100%;background:#164c74;border:2px solid #659aba;border-radius:12px;display:block;margin:10px 0;image-rendering:pixelated}.mission .buddy{float:right;width:48px;height:48px}.labrow{display:flex;align-items:center;gap:9px;border-bottom:1px solid #345573;padding:12px 0}.labrow button{flex:none}.labrow small{display:block}.labrow b{color:#ffe08a}.exhibit{padding:8px 3px;font-size:13px}.exhibit svg{width:55px;height:55px;display:block;margin:auto}.labrow div{flex:1}.salute{position:relative}.salute i{position:absolute;animation:flare 1.65s infinite;color:#ffdf65;text-shadow:0 0 6px #ff4e60;font-style:normal;pointer-events:none}@keyframes flare{from{transform:translateY(23px) scale(.3)}65%{opacity:1}to{transform:translateY(-12px) scale(2.3);opacity:0}}
 .health{font-size:12px;line-height:1.4;color:#8af7d3;white-space:nowrap}.turn{background:#163e5a;border-left:4px solid #62dfbf;padding:6px 12px;font-size:14px;margin:6px 0 9px;border-radius:6px}.danger{background:#632939;border-color:#ffbc65;color:#ffedbd}.box.good,.box.bad{line-height:1.6}.lv{line-height:1.25}.lv .track{height:5px;margin:3px 0}
 @media(max-width:420px){header .face{display:none}.lv{margin-left:auto}.health{font-size:11px}.turn{font-size:13px}.strip{gap:6px}.strip .tag{font-size:11px}.tabs button{font-size:13px}}
+.branding{display:flex;align-items:center;gap:12px}.version{color:#ffe292;background:#183e55;border:1px solid #6689a3;border-radius:8px;padding:6px 9px;font-size:13px;white-space:nowrap;line-height:1.3}.latest{border-radius:12px;padding:16px;background:#0c233b;border:1px solid #426882}.latest b,.older b{color:#ffda72}.latest h3,.older h3{margin:8px 0}.change{display:grid;grid-template-columns:6em 1fr;gap:10px;margin-top:12px;font-weight:500}.change strong{color:#7eebdd}.past{margin:18px 0 5px;font-size:15px;color:#b1cfe0}.older{border-top:1px solid #41617c;padding:10px 0}.older summary{cursor:pointer}.older summary span{display:block;padding-left:1.2em;font-size:14px}.older[open] summary span{display:none}
+@media(max-width:960px){.version span{display:none}.branding{gap:6px}}
+@media(max-width:740px){.branding{flex-direction:column;gap:2px;align-items:flex-start}.version{font-size:11px;line-height:14px;padding:1px 7px}.branding .logo{font-size:15px}.change{display:block;margin-top:9px}.change strong{font-size:13px}.latest{padding:12px}}
+@media(max-width:370px){header .stat{font-size:11px}header{gap:4px;padding:0 5px}.branding .logo{width:66px}}
 </style>
 <div id="app"><header></header><main></main><footer></footer></div><div id="veil" hidden><article role="dialog" aria-modal="true"></article></div><div id="msg" role="status"></div>
 <script>
@@ -222,10 +226,10 @@ const level=()=>1+Math.floor(S.xp/60),hp=()=>60+Math.min(20,2*(level()-1))+S.coa
 function btn(label,act,cl=''){return '<button class="'+cl+'" onclick="'+act+'">'+label+'</button>'}
 function bar(a,b,c='#52e4bc'){return '<div class="track"><div style="width:'+Math.min(100,a/b*100)+'%;background:'+c+'"></div></div>'}
 function hud(){
-$('header').innerHTML='<div class="logo">'+logo+'SCIENCE <b>QUEST</b></div><div class="face push">'+sprite(S.color,3)+'</div><div class="lv">Lv. '+level()+' <small class="desktop">'+S.xp%60+'/60 XP</small>'+bar(S.xp%60,60)+'<div class="health">♥ '+health()+'/'+hp()+'</div></div><div class="stat">'+gem+S.done.length+'/12</div><div class="stat gold">'+coin+S.g+'</div>'+btn(icon(sound?5:6),'music()','mini').replace('<button','<button aria-label="音楽切替"')+btn('?','help()','mini desktop')
+$('header').innerHTML='<div class="branding"><div class="logo">'+logo+'SCIENCE <b>QUEST</b></div>'+versionButton()+'</div><div class="face push">'+sprite(S.color,3)+'</div><div class="lv">Lv. '+level()+' <small class="desktop">'+S.xp%60+'/60 XP</small>'+bar(S.xp%60,60)+'<div class="health">♥ '+health()+'/'+hp()+'</div></div><div class="stat">'+gem+S.done.length+'/12</div><div class="stat gold">'+coin+S.g+'</div>'+btn(icon(sound?5:6),'music()','mini').replace('<button','<button aria-label="音楽切替"')+btn('?','help()','mini desktop')
 $('footer').innerHTML=['世界地図','店・研究所','図鑑','学習記録','セーブ'].map((n,i)=>btn(icon(i)+n,['world()','shop()','book()','record()','saves()'][i],i===0?'on':'')).join('')}
 function show(body,wide=false,close=true){veil.hidden=false;$('#app').inert=true;panel.className=wide?'wide':'';panel.innerHTML=(close?'<button class="close" style="float:right;margin-left:8px" aria-label="閉じる" onclick="hide()">×</button>':'')+body;panel.scrollTop=0;panel.querySelector('button')?.focus({preventScroll:true})}
-function hide(){veil.hidden=true;$('#app').inert=false;panel.innerHTML='';B=null;mode='';hud()}
+function hide(){if(mode==="news")markRead();veil.hidden=true;$('#app').inert=false;panel.innerHTML='';B=null;mode='';hud()}
 function help(){show('<h2>星灯りの十二島</h2><div class="row"><div class="art">'+sprite(2,4)+'</div><p>「ぼくは記録係のフクロウ、ルク。島々の灯りを消した〈忘却の王〉を追っているんだ。君の力を貸して！」</p></div><div class="note">① 好きな島へ。マスをタップして移動。矢印キーでも歩けるよ。<br>② 魔物を倒し、装置の謎を解こう。手に入れた道具は戦闘中に1度使えるよ。<br>③ 守護者を倒すと星の結晶を獲得。11個集めて城へ！</div><p>正解で攻撃し、反撃を軽減。4連続正解からは完全防御！ 正解だけで倒れることはありません。守護者は3問ごとに必殺技を使い、正解で防げます。HPは次の戦闘に引き継ぎ、守護者に勝つと全回復。ルクとの復習で1問正解ごとにHP＋20。復習で正解した問題は次の戦闘の序盤に最大2問登場。結晶を3・6・9個集めると、次の島の敵が強くなるよ。戦闘中の回復薬と二択は1戦各2回まで。店・研究所で島のジオラマを飾ろう。間違えたら解説を読んで「学習記録」で再挑戦しよう。負けても獲得したものは残る。宝箱と装備も活用してね。</p><small>音楽は右上でオン。進行は同じブラウザに自動保存。HPと解答は随時保存。中断時は敵のHPが戻ります。共用端末は「セーブ」で引き継ぎを。</small>'+btn('地図へ','world()','primary full'))}
 const stories=['地震で灯台の時計がずれた。二つの波の到着記録から、震源の距離を取り戻そう。','光を失った森で、葉に空気を届ける水路が止まった。根から葉までの旅をたどれ。','工房の炎が消えた。左右の原子の数をそろえて、水を生み出す術式を復元しよう。','停電した街を救うには、電源と豆電球を導線でつなぐ必要がある。','方位磁針が狂った遺跡。電流のまわりに生じる磁界で道を示そう。','星の時計が逆回転している。月の満ち欠けを並べて時を戻そう。','研究艇が海底に沈んでしまった。浮力が重力を上回るように調節しよう。','氷に閉ざされた港。熱を加えたときの水の変化を再現しよう。','雲の切れ間から天気図が届いた。救援船が低気圧を避けられる航路を選ぼう。','種子の記録が欠けている。四つの組み合わせを復元し、幻の花を咲かせよう。','帝国の電池が沈黙した。電子を届ける道を探そう。','王は、間違えた記憶をすべて消そうとしている。光を二度反射させ、記憶の扉を開けよう。']
 const foes=['マグマル','コノハネ','フラスラ','ビリリウム','ジシャクモ','ホシミル','アワフグ','ユキピヨ','アメフリ','タネポン','デンチク','カゲモリ'],kings=['溶岩竜バサル','樹王リーファ','錬金獣ロギア','雷神ヴォルト','磁極獣ポーラ','月詠みルナ','海皇ネレウス','氷竜グラシア','嵐王シラス','双生獣ヘリカ','電極王アノド','忘却の王ノクス']
@@ -466,6 +470,47 @@ function invest(id){let cost=price(id)
 if(S.g<cost||id<4&&S.labs.includes(id)||id===16&&S.labs.length!==4||id>=4&&id<16&&(!S.labs.includes(3)||!S.done.includes(id-4)||S.exhibits.includes(id-4)))return
 if(id<4)add(S.labs,id);else if(id!==16)add(S.exhibits,id-4)
 S.g-=cost;save();hud();jingle(67,72,76,79,84);lab(id>=4&&id<16?2:0,id===16);toast(id<4?'新しい施設が完成！':id===16?'星祭りが始まった！':'展示が完成！')}
+// 更新時は末尾に {date:'YYYY.MM.DD',title:'見出し',items:[['変更箇所','内容']]} を追加。
+// 通常は末尾の番号を自動で1つ進める。大きな更新だけ major:true を指定。
+const releases=[
+ {major:true,date:'2026.12.21',title:'星灯りの十二島へ出発！',items:[
+ ['冒険','12の島で魔物と戦い、理科の仕掛けを解いて星の結晶を集める冒険が始まったよ。'],
+ ['学習記録','間違えた問題を記録し、あとから解き直せるようにしたよ。']]},
+ {major:true,date:'2026.12.21',title:'自分の研究所を建てよう',items:[
+ ['店・研究所','実験室、飼育室、天文台、標本館が登場。攻略した島のジオラマも飾れるよ。'],
+ ['戦闘','結晶の数に合わせて敵のHPが増えるようになったよ。戦闘中の回復薬と二択はそれぞれ2回まで。']]},
+ {major:true,date:'2026.12.22',title:'敵の反撃とルクの回復',items:[
+ ['戦闘','正解すると反撃を軽減。4問連続正解からは完全防御！ 守護者は3問ごとに必殺技を使うよ。'],
+ ['HP・回復','次の戦闘にHPを引き継ぐよ。守護者に勝つと全回復。余った回復薬は店で売れるよ。'],
+ ['ルク','「ルクに相談・回復」から復習すると、1問正解するごとにHPが20回復するよ。']]},
+ {date:'2026.12.22',title:'変更点がいつでも読めるよ',items:[
+ ['起動時','新しいバージョンを初めて開いたときに、変わったところをお知らせするよ。'],
+ ['画面左上','タイトルの横か下にあるバージョン番号をタップすると、過去の変更点も読めるよ。']]}
+]
+function versions(list){
+ let major=0,minor=0
+ return list.map(item=>{
+  if(item.major){major++;minor=0}else minor++
+  return {...item,version:major+'.'+minor}
+ })
+}
+const historyList=versions(releases),release=historyList[historyList.length-1],noticeKey='sq-lantern-announcement-'+release.version
+function versionButton(){return '<button class="version" aria-label="更新履歴 Ver.'+release.version+'" onclick="news()">Ver.'+release.version+'<span class="desktop">　更新履歴</span></button>'}
+function news(){
+ let entries=historyList.slice().reverse().map((item,j)=>{
+ let info='<b>Ver.'+item.version+'</b>　<small>'+item.date+'</small>'
+ let body='<h3>'+escapeText(item.title)+'</h3>'+item.items.map(([part,detail])=>'<div class="change"><strong>'+escapeText(part)+'</strong><div>'+escapeText(detail)+'</div></div>').join('')
+ return j?'<details class="older"><summary>'+info+'<span>'+escapeText(item.title)+'</span></summary>'+body+'</details>':'<div class="latest">'+info+body+'</div>'
+ }).join('')
+ show('<div class="step">SCIENCE QUEST</div><h2>更新のお知らせ</h2>'+entries.replace('<details','<h3 class="past">これまでの更新</h3><details')+btn('冒険に戻る','hide()','full primary'))
+ mode='news'
+}
+function announce(){
+ document.title='SCIENCE QUEST｜星灯りの十二島 Ver.'+release.version
+ try{if(localStorage.getItem(noticeKey)==='read')return}catch{}
+ news()
+}
+function markRead(){try{localStorage.setItem(noticeKey,'read')}catch{}}
 function shop(){
 show('<h2>旅の道具屋　<span class="gold">'+S.g+' G</span></h2>'+labLink()+'<div class="row scene"><div class="art">'+sprite(S.color,3)+'</div><div>Lv. '+level()+'　'+S.xp+' XP<br>攻撃力 '+atk()+'　HP '+health()+'/'+hp()+'<br>回復薬 × '+S.pots+'</div></div><div class="box">装備は購入すると自動で装着されます。<br>島の道具　'+S.doors.length+' / 12<br><small>'+S.doors.map(i=>relics[i]).join(' ・ ')+'</small></div>'+['星の剣　攻撃力＋2（上限16）','竜の鎧　最大HP＋12','回復薬　HPを30回復'].map((s,j)=>{let n=[S.steel,S.coat,0][j];return btn(s+'　'+(n===3?'最大強化':(j===2?'15':'Lv.'+(n+1)+'　'+(60+40*n))+' G'),'buy('+j+')','full')}).join('')+btn('回復薬を1個売る（＋5 G）','sellPot()','full')+'<h3 style="margin-top:18px">マントを着替える</h3><div class="tabs">'+[0,1,3,4,5,10].map(j=>btn('<span style="display:inline-block;width:40px;height:40px">'+sprite(j,3)+'</span>','dress('+j+')',j===S.color?'primary mini':'mini')).join('')+'</div>')}
 function sellPot(){if(!S.pots)return toast('回復薬がありません');S.pots--;S.g+=5;save();hud();shop();toast('回復薬を1個売りました　＋5 G')}
@@ -481,5 +526,5 @@ function loadSave(){try{let d=JSON.parse(atob($('#code').value.trim().replace(/^
 let pending
 function confirmSave(d){pending=d;show('<h2>現在の記録を上書きしますか？</h2><p>変更後　結晶 '+d.done.length+'個 ・ '+d.xp+' XP<br>今の記録は元に戻せません。</p><div class="grid">'+btn('キャンセル','saves()')+btn('上書きする','S=pending;save();world()','bad')+'</div>')}
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(zone===-1&&veil.hidden)world()},200)})
-save();world();if(!canSave)toast('自動保存が無効です。セーブからコードを保管してください')
+save();world();announce();if(!canSave)toast('自動保存が無効です。セーブからコードを保管してください')
 </script></html>
