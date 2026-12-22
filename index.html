@@ -13,6 +13,9 @@
 @media(max-width:365px){header .face{display:none}.lv{margin-left:auto}.pin span{font-size:12px}}
 .mission{margin:18px auto;width:min(94%,570px);padding:12px 18px;background:#0b2944;border:1px solid #427494;border-radius:12px;font-size:14px}.mission .step{margin-bottom:5px}.hero{transform:scale(.77)}.pin em{pointer-events:none}.pin em svg{display:block}.pin:focus-visible{outline-offset:-5px}.pin span{max-width:100%}.land{margin-bottom:8px}article button{overflow-wrap:anywhere}.tile strong{pointer-events:none}.land canvas{pointer-events:none}.pin em{bottom:28%}
 @media(min-width:741px){.mission{margin:10px auto}.land{width:min(94%,810px,max(490px,calc((100dvh - 366px)*1.4)))}}@media(max-width:740px){.hero{transform:scale(.74)}.mission{line-height:1.8}.pin em{bottom:30%}.grid .choice{font-size:14px}.tabs button{min-height:40px}}
+.labpic{width:100%;background:#164c74;border:2px solid #659aba;border-radius:12px;display:block;margin:10px 0;image-rendering:pixelated}.mission .buddy{float:right;width:48px;height:48px}.labrow{display:flex;align-items:center;gap:9px;border-bottom:1px solid #345573;padding:12px 0}.labrow button{flex:none}.labrow small{display:block}.labrow b{color:#ffe08a}.exhibit{padding:8px 3px;font-size:13px}.exhibit svg{width:55px;height:55px;display:block;margin:auto}.labrow div{flex:1}.salute{position:relative}.salute i{position:absolute;animation:flare 1.65s infinite;color:#ffdf65;text-shadow:0 0 6px #ff4e60;font-style:normal;pointer-events:none}@keyframes flare{from{transform:translateY(23px) scale(.3)}65%{opacity:1}to{transform:translateY(-12px) scale(2.3);opacity:0}}
+.health{font-size:12px;line-height:1.4;color:#8af7d3;white-space:nowrap}.turn{background:#163e5a;border-left:4px solid #62dfbf;padding:6px 12px;font-size:14px;margin:6px 0 9px;border-radius:6px}.danger{background:#632939;border-color:#ffbc65;color:#ffedbd}.box.good,.box.bad{line-height:1.6}.lv{line-height:1.25}.lv .track{height:5px;margin:3px 0}
+@media(max-width:420px){header .face{display:none}.lv{margin-left:auto}.health{font-size:11px}.turn{font-size:13px}.strip{gap:6px}.strip .tag{font-size:11px}.tabs button{font-size:13px}}
 </style>
 <div id="app"><header></header><main></main><footer></footer></div><div id="veil" hidden><article role="dialog" aria-modal="true"></article></div><div id="msg" role="status"></div>
 <script>
@@ -201,12 +204,13 @@ for(let j=0;j<34;j++)$('.flow').insertAdjacentHTML('beforeend','<span class="shi
 if(mob)main.scrollTop=Math.max(0,pts[S.focus][1]/h*map.clientHeight-main.clientHeight/2)
 }
 let S,zone=-1,sound=false,audio,beat,clock,toastTimer,mode='',B,canSave=true
-const key='sq-lantern-v1',fresh=()=>({v:1,focus:0,color:3,xp:0,g:30,pots:3,steel:0,coat:0,done:[],wins:[],doors:[],chests:[],rare:[],seen:[],wrong:[],logs:names.map(()=>[0,0]),pos:names.map(()=>29),stars:[],ending:[],total:0})
+const key='sq-lantern-v1',fresh=()=>({v:1,focus:0,color:3,xp:0,g:30,pots:3,wounds:0,recall:[],labs:[],exhibits:[],sky:0,pet:12,steel:0,coat:0,done:[],wins:[],doors:[],chests:[],rare:[],seen:[],wrong:[],logs:names.map(()=>[0,0]),pos:names.map(()=>29),stars:[],ending:[],total:0})
 function valid(d){if(!d||d.v!==1)return false
+for(let k of ['labs','exhibits','sky','pet','wounds','recall'])if(!(k in d))d[k]=fresh()[k]
 for(let [k,v] of Object.entries(fresh())){let t=d[k];if(k==='logs'){if(!Array.isArray(t)||t.length!=12||!t.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isSafeInteger(n)&&n>=0)&&p[0]<=p[1]))return false}
-else if(Array.isArray(v)){if(!Array.isArray(t)||!t.every(n=>Number.isInteger(n)&&n>=0&&n<(['wrong','seen'].includes(k)?Q.length:k==='pos'?35:12)))return false}
+else if(Array.isArray(v)){if(!Array.isArray(t)||!t.every(n=>Number.isInteger(n)&&n>=0&&n<(['wrong','seen','recall'].includes(k)?Q.length:k==='pos'?35:12)))return false}
 else if(!Number.isSafeInteger(t)||t<0)return false}
-return d.pos.length===12&&d.focus<12&&d.color<12&&d.steel<=3&&d.coat<=3}
+return d.wounds<60+Math.min(20,2*Math.floor(d.xp/60))+d.coat*12&&d.pet<=12&&d.sky<=2&&d.labs.every(x=>x<4)&&['done','labs','exhibits'].every(k=>new Set(d[k]).size===d[k].length)&&d.pos.length===12&&d.focus<12&&d.color<12&&d.steel<=3&&d.coat<=3}
 try{let d=JSON.parse(localStorage.getItem(key));S=valid(d)?d:fresh()}catch{S=fresh();canSave=false}
 function save(){try{localStorage.setItem(key,JSON.stringify(S));canSave=true}catch{canSave=false}}
 function add(a,n){if(!a.includes(n))a.push(n)}
@@ -218,18 +222,18 @@ const level=()=>1+Math.floor(S.xp/60),hp=()=>60+Math.min(20,2*(level()-1))+S.coa
 function btn(label,act,cl=''){return '<button class="'+cl+'" onclick="'+act+'">'+label+'</button>'}
 function bar(a,b,c='#52e4bc'){return '<div class="track"><div style="width:'+Math.min(100,a/b*100)+'%;background:'+c+'"></div></div>'}
 function hud(){
-$('header').innerHTML='<div class="logo">'+logo+'SCIENCE <b>QUEST</b></div><div class="face push">'+sprite(S.color,3)+'</div><div class="lv">Lv. '+level()+' <small class="desktop">'+S.xp%60+'/60 XP</small>'+bar(S.xp%60,60)+'</div><div class="stat">'+gem+S.done.length+'/12</div><div class="stat gold">'+coin+S.g+'</div>'+btn(icon(sound?5:6),'music()','mini').replace('<button','<button aria-label="音楽切替"')+btn('?','help()','mini desktop')
-$('footer').innerHTML=['世界地図','装備・店','図鑑','学習記録','セーブ'].map((n,i)=>btn(icon(i)+n,['world()','shop()','book()','record()','saves()'][i],i===0?'on':'')).join('')}
+$('header').innerHTML='<div class="logo">'+logo+'SCIENCE <b>QUEST</b></div><div class="face push">'+sprite(S.color,3)+'</div><div class="lv">Lv. '+level()+' <small class="desktop">'+S.xp%60+'/60 XP</small>'+bar(S.xp%60,60)+'<div class="health">♥ '+health()+'/'+hp()+'</div></div><div class="stat">'+gem+S.done.length+'/12</div><div class="stat gold">'+coin+S.g+'</div>'+btn(icon(sound?5:6),'music()','mini').replace('<button','<button aria-label="音楽切替"')+btn('?','help()','mini desktop')
+$('footer').innerHTML=['世界地図','店・研究所','図鑑','学習記録','セーブ'].map((n,i)=>btn(icon(i)+n,['world()','shop()','book()','record()','saves()'][i],i===0?'on':'')).join('')}
 function show(body,wide=false,close=true){veil.hidden=false;$('#app').inert=true;panel.className=wide?'wide':'';panel.innerHTML=(close?'<button class="close" style="float:right;margin-left:8px" aria-label="閉じる" onclick="hide()">×</button>':'')+body;panel.scrollTop=0;panel.querySelector('button')?.focus({preventScroll:true})}
 function hide(){veil.hidden=true;$('#app').inert=false;panel.innerHTML='';B=null;mode='';hud()}
-function help(){show('<h2>星灯りの十二島</h2><div class="row"><div class="art">'+sprite(2,4)+'</div><p>「ぼくは記録係のフクロウ、ルク。島々の灯りを消した〈忘却の王〉を追っているんだ。君の力を貸して！」</p></div><div class="note">① 好きな島へ。マスをタップして移動。矢印キーでも歩けるよ。<br>② 魔物を倒し、装置の謎を解こう。手に入れた道具は戦闘中に1度使えるよ。<br>③ 守護者を倒すと星の結晶を獲得。11個集めて城へ！</div><p>正解で攻撃。間違えたら解説を読んで「学習記録」で再挑戦しよう。負けても獲得したものは残る。宝箱と装備も活用してね。</p><small>音楽は右上でオン。進行は同じブラウザに自動保存。戦闘の途中経過は保存されません。共用端末は「セーブ」で引き継ぎを。</small>'+btn('地図へ','world()','primary full'))}
+function help(){show('<h2>星灯りの十二島</h2><div class="row"><div class="art">'+sprite(2,4)+'</div><p>「ぼくは記録係のフクロウ、ルク。島々の灯りを消した〈忘却の王〉を追っているんだ。君の力を貸して！」</p></div><div class="note">① 好きな島へ。マスをタップして移動。矢印キーでも歩けるよ。<br>② 魔物を倒し、装置の謎を解こう。手に入れた道具は戦闘中に1度使えるよ。<br>③ 守護者を倒すと星の結晶を獲得。11個集めて城へ！</div><p>正解で攻撃し、反撃を軽減。4連続正解からは完全防御！ 正解だけで倒れることはありません。守護者は3問ごとに必殺技を使い、正解で防げます。HPは次の戦闘に引き継ぎ、守護者に勝つと全回復。ルクとの復習で1問正解ごとにHP＋20。復習で正解した問題は次の戦闘の序盤に最大2問登場。結晶を3・6・9個集めると、次の島の敵が強くなるよ。戦闘中の回復薬と二択は1戦各2回まで。店・研究所で島のジオラマを飾ろう。間違えたら解説を読んで「学習記録」で再挑戦しよう。負けても獲得したものは残る。宝箱と装備も活用してね。</p><small>音楽は右上でオン。進行は同じブラウザに自動保存。HPと解答は随時保存。中断時は敵のHPが戻ります。共用端末は「セーブ」で引き継ぎを。</small>'+btn('地図へ','world()','primary full'))}
 const stories=['地震で灯台の時計がずれた。二つの波の到着記録から、震源の距離を取り戻そう。','光を失った森で、葉に空気を届ける水路が止まった。根から葉までの旅をたどれ。','工房の炎が消えた。左右の原子の数をそろえて、水を生み出す術式を復元しよう。','停電した街を救うには、電源と豆電球を導線でつなぐ必要がある。','方位磁針が狂った遺跡。電流のまわりに生じる磁界で道を示そう。','星の時計が逆回転している。月の満ち欠けを並べて時を戻そう。','研究艇が海底に沈んでしまった。浮力が重力を上回るように調節しよう。','氷に閉ざされた港。熱を加えたときの水の変化を再現しよう。','雲の切れ間から天気図が届いた。救援船が低気圧を避けられる航路を選ぼう。','種子の記録が欠けている。四つの組み合わせを復元し、幻の花を咲かせよう。','帝国の電池が沈黙した。電子を届ける道を探そう。','王は、間違えた記憶をすべて消そうとしている。光を二度反射させ、記憶の扉を開けよう。']
 const foes=['マグマル','コノハネ','フラスラ','ビリリウム','ジシャクモ','ホシミル','アワフグ','ユキピヨ','アメフリ','タネポン','デンチク','カゲモリ'],kings=['溶岩竜バサル','樹王リーファ','錬金獣ロギア','雷神ヴォルト','磁極獣ポーラ','月詠みルナ','海皇ネレウス','氷竜グラシア','嵐王シラス','双生獣ヘリカ','電極王アノド','忘却の王ノクス']
-function intro(i){let lock=i===11&&S.done.length<11;show('<div class="step">ISLAND '+num(i+1)+' / 12</div><h2>'+names[i]+'</h2><div class="row scene"><div class="art">'+sprite(i,1)+'</div><div><small>守護者　'+kings[i]+'</small><h3>'+units[i]+'</h3></div></div><div class="note">'+stories[i]+'</div>'+(lock?'<p>結界の解除まで、あと'+(11-S.done.length)+'個の結晶が必要だ。</p>':btn(S.done.includes(i)?'もう一度探索する':'島に上陸する　→','land('+i+')','primary full'))+btn('この単元で練習する（5問）','practice('+i+')','full'))}
+function intro(i){let lock=i===11&&S.done.length<11;show('<div class="step">ISLAND '+num(i+1)+' / 12</div><h2>'+names[i]+'</h2><div class="row scene"><div class="art">'+sprite(i,1)+'</div><div><small>守護者　'+kings[i]+'</small><h3>'+units[i]+'</h3></div></div><div class="note">'+stories[i]+'</div>'+(lock?'':'<small>魔物 HP '+enemyHP(i,0)+'　守護者 HP '+enemyHP(i,1)+'　｜　攻撃力 '+atk()+'</small>')+(lock?'<p>結界の解除まで、あと'+(11-S.done.length)+'個の結晶が必要だ。</p>':btn(S.done.includes(i)?'もう一度探索する':'島に上陸する　→','land('+i+')','primary full'))+btn('この単元で練習する（5問）','practice('+i+')','full'))}
 let places;const labels=['ルク','魔物','装置','宝箱','守護者','秘境']
 function land(i){
 zone=S.focus=i;places=[[8,11,19,25,3,21],[22,12,9,27,4,21],[15,24,13,10,5,21],[8,11,19,25,3,21],[16,23,12,26,1,21],[22,18,11,9,5,21]][i%6];save();hide();main.scrollTop=0;main.scrollLeft=0
-main.innerHTML='<div class="strip">'+btn('‹ 地図','world()','mini')+'<b>'+names[i]+'</b>　'+(S.wins.includes(i)?'✓':'○')+' 魔物　'+(S.doors.includes(i)?'✓':'○')+' 装置　'+(S.done.includes(i)?'✓':'○')+' 守護者</div><div class="land"><canvas width="350" height="250"></canvas></div><div class="strip"><span class="tag">'+(S.done.includes(i)?'左端の秘境で鍵を集めよう！':'行きたい場所をタップして移動')+'</span>'+btn('遊び方','help()','mini')+'</div><div class="mission"><div class="step">MISSION　'+num(i+1)+'</div>'+(S.done.includes(i)?S.rare.includes(i)?'この島の調査は完了！　世界地図から次の島へ。':'秘境に入って、レア魔物を探そう。':!S.wins.includes(i)&&!S.doors.includes(i)?'魔物を倒し、装置の謎を解こう。ルクからヒントを聞けるよ。':!S.wins.includes(i)?'装置の解除に成功！　魔物を倒そう。':!S.doors.includes(i)?'装置の謎を解いて、守護者への道を開こう。':'守護者「'+kings[i]+'」に挑もう！')+'</div>'
+main.innerHTML='<div class="strip">'+btn('‹ 地図','world()','mini')+'<b>'+names[i]+'</b>　'+(S.wins.includes(i)?'✓':'○')+' 魔物　'+(S.doors.includes(i)?'✓':'○')+' 装置　'+(S.done.includes(i)?'✓':'○')+' 守護者</div><div class="land"><canvas width="350" height="250"></canvas></div><div class="strip"><span class="tag">'+(S.done.includes(i)?'左端の秘境で鍵を集めよう！':'行きたい場所をタップして移動')+'</span>'+btn('ルクに相談・回復','luke()','mini good')+btn('遊び方','help()','mini')+'</div><div class="mission">'+companion()+'<div class="step">MISSION　'+num(i+1)+'</div>'+(S.done.includes(i)?S.rare.includes(i)?'この島の調査は完了！　世界地図から次の島へ。':'秘境に入って、レア魔物を探そう。':!S.wins.includes(i)&&!S.doors.includes(i)?'魔物を倒し、装置の謎を解こう。ルクからヒントを聞けるよ。':!S.wins.includes(i)?'装置の解除に成功！　魔物を倒そう。':!S.doors.includes(i)?'装置の謎を解いて、守護者への道を開こう。':'守護者「'+kings[i]+'」に挑もう！')+'</div>'
 ctx=$('canvas').getContext('2d');ocean(350,250);let [a,b,c]=palettes[i];seed=i+7
 for(let j=0;j<35;j++){let x=j%7*50,y=Math.floor(j/7)*50;r(x+1,y+1,49,49,b);r(x+1,y+1,48,46,a);for(let k=0;k<14;k++)r(x+rnd(44)+2,y+rnd(42)+2,3,2,c)
 if([0,6,28,34,13,14,30,2,10].includes(j))for(let k=0;k<3;k++)tree(x+10+rnd(30),y+23+rnd(20),i==7)
@@ -244,11 +248,11 @@ let moveId=0
 function move(j){if(zone<0||!veil.hidden)return;let i=zone,id=++moveId;S.pos[i]=j;$('.hero').style.cssText=styleAt(j,true);save();note(62)
 setTimeout(()=>{if(zone!==i||id!==moveId||!veil.hidden)return
 switch(places.indexOf(j)){
-case 0:show('<div class="row"><div class="art">'+sprite(i,4)+'</div><h2>ルクの調査メモ</h2></div><div class="note">'+stories[i]+'</div><p>'+puzzles[i][3]+'</p>'+btn('装置を調べる','puzzle()','primary full'));break
-case 1:battle(0);break
+case 0:luke();break
+case 1:prepareFight(0);break
 case 2:puzzle();break
-case 3:if(S.chests.includes(i))return toast('この宝箱は回収済み');S.chests.push(i);S.g+=30;S.pots+=2;save();land(i);jingle(67,72,79);toast('宝箱から30 G と回復薬2個を獲得！');break
-case 4:if(!S.wins.includes(i)||!S.doors.includes(i))return toast('魔物を倒し、装置を解除しよう');battle(1);break
+case 3:if(S.chests.includes(i))return toast('この宝箱は回収済み');S.chests.push(i);S.g+=30;S.pots+=1;save();land(i);jingle(67,72,79);toast('宝箱から30 G と回復薬1個を獲得！');break
+case 4:if(!S.wins.includes(i)||!S.doors.includes(i))return toast('魔物を倒し、装置を解除しよう');prepareFight(1);break
 case 5:if(S.done.includes(i))cave();else toast('岩壁の奥から物音がする…');break
 }},220)}
 document.addEventListener('keydown',e=>{if(!veil.hidden){if(e.key==='Escape'&&panel.querySelector('.close'))hide();return}if(zone<0)return;let n=S.pos[zone],d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(!d)return;e.preventDefault();if(n+d>=0&&n+d<35&&(Math.abs(d)===7||Math.floor(n/7)===Math.floor((n+d)/7)))move(n+d)})
@@ -287,6 +291,50 @@ case 11:body=svg('<path stroke="#ffdd62" d="M8 34H145'+(v[0]?'V122H'+(v[1]?285:1
 show('<div class="step">LAB / '+num(i+1)+'</div><h2>'+name+'</h2><p>'+q+'</p><div class="center box">'+body+'</div><details><summary>ルクのヒント</summary>'+hint+'</details><div id="feedback"></div>'+btn('装置を起動','checkP()','primary full'))}
 function checkP(){let i=zone;if(vals.join()!==puzzles[i][2].join()){note(43);$('#feedback').innerHTML='<div class="gold">まだ動かない。もう一度調整しよう。</div>';return}
 let first=!S.doors.includes(i);add(S.doors,i);if(first){S.xp+=30;S.g+=15}land(i);jingle(72,76,79,84);show('<h2>✦　装置を解除した！</h2><div class="note">'+puzzles[i][3]+'</div>'+(first?'＋30 XP　＋15 G':'解除済み')+'<div class="box">入手　'+relics[i]+'<br><small>この島の戦闘で1回、'+skills[effect(i)]+'。</small></div>'+btn('探索を続ける','hide()','full primary'))}
+const health=()=>hp()-S.wounds
+const finishers=['溶岩流','大樹の一撃','錬金の炎','雷鳴撃','磁力の嵐','月影斬','深海の渦','氷の息吹','暴風撃','双葉乱舞','電光放電','星蝕の波動']
+const special=b=>b.type===1&&(b.at+1)%3===0
+function strike(b){return b.type===1?(b.i===11?26:22):b.type===2?20:18}
+function damage(){return B.guard?0:Math.round(strike(B)*(special(B)?1.5:1))}
+function counter(b,combo){
+let amount=b.type===1?(b.i===11?8:5):b.type===2?4:3
+return special(b)||combo>=4?0:Math.min(b.hp-1,Math.ceil(amount*(4-combo)/3))
+}
+function keepHealth(b){
+S.wounds=b.hp>0?hp()-b.hp:Math.floor(hp()/2)
+}
+function turnInfo(b){
+let d=counter(b,b.combo+1)
+return '<div class="turn '+(special(b)?'danger':'')+'">'+(special(b)?'⚠ 必殺技「'+finishers[b.i]+'」！　正解で完全防御':b.type===1?''+(2-b.at%3===1?'次の問題は必殺技':'2問後に必殺技')+'':'敵の反撃')+'<br>正解 '+(d?'HP −'+d:'被害なし')+'　／　ミス '+(b.guard?'盾で防御':'HP −'+damage())+'</div>'
+}
+function resultInfo(b,ok){
+if(b.enemy===0)return '撃破！ 反撃なし'
+if(!ok)return b.blocked?'盾が攻撃を防いだ！':(special(b)?'必殺技！ ':'')+'HP −'+b.loss
+return (special(b)?'必殺技を完全防御！':b.loss===0?(b.combo>=4?'連続正解で完全防御！':'踏みとどまった！ HP 1'):'正解ガード　被ダメージ '+strike(b)+' → '+b.loss)
+}
+function luke(){
+let i=zone
+let todo=!S.wins.includes(i)?'まずは魔物に挑もう。装置を先に解くと、戦闘に使える道具も手に入るよ。':!S.doors.includes(i)?'魔物は倒したね。次は装置を動かそう。':!S.done.includes(i)?'守護者に挑めるよ。3問ごとの必殺技は正解で防げるよ！':!S.rare.includes(i)?'左端の秘境に行こう。迷宮の鍵は2つだよ。':'この島は調査完了！ 次の島に行ってみよう。'
+show('<h2>ルクに相談する</h2><div class="scene row"><div class="art">'+sprite(i,4)+'</div><div>'+todo+'</div></div><div class="box">HP '+health()+' / '+hp()+bar(health(),hp())+'<p>復習で1問正解するごとにHPが20回復するよ。ミスしても減らないよ。最後に正解した最大2問が、この島での次の戦闘に出るよ。</p>'+btn('復習して回復する','study()','primary full')+btn('回復薬を使う（＋30） 残り'+S.pots+'個','outsideHeal()','full')+'</div><details><summary>装置のヒント</summary><div class="note">'+stories[i]+'<br>'+puzzles[i][3]+'</div></details>'+btn('装置を調べる','puzzle()','full')+btn('島の探索に戻る','hide()','full'))
+}
+function outsideHeal(){
+if(!S.wounds||!S.pots)return toast(S.wounds?'回復薬がありません。復習で回復できます。':'HPは満タンです')
+S.pots--;S.wounds=Math.max(0,S.wounds-30);save();hud();jingle(72,76);luke()
+}
+function study(){
+let i=zone,miss=shuffle(S.wrong.filter(k=>i===11||Q[k][0]===i)),ids=[...new Set([...miss,...deck(i,12)])].slice(0,5)
+B={type:3,i,ids,at:0,right:0,title:'ルクと復習',study:true};ask()
+}
+function battleDeck(i,t){
+let prep=S.recall.filter(k=>i===11||Q[k][0]===i).slice(0,2)
+let list=deck(i,24).filter(k=>!prep.includes(k))
+if(t===1)for(let j=0;j<list.length;j+=3)list.splice(j,3,...shuffle(list.slice(j,j+3)))
+return [...prep,...list].slice(0,24)
+}
+function prepareFight(t){
+if(health()>Math.max(33,hp()*.45))return battle(t)
+show('<h2>戦う前にひと休み？</h2><div class="note">今のHPは '+health()+' / '+hp()+' 。<br>ルクと復習すると、1問正解するごとにHPが20回復するよ。</div>'+btn('ルクに相談・回復','luke()','primary full')+btn('このまま挑む','battle('+t+')','full'))
+}
 const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 function deck(i,n){
 let ids=Q.map((q,k)=>k).filter(k=>Q[k][0]===i||i===11),pool=shuffle(ids).sort((x,y)=>Number(S.seen.includes(x))-Number(S.seen.includes(y))),out=[],templates=new Set
@@ -295,26 +343,32 @@ let calc=j%3===2,can=k=>(k>=180)===calc&&!out.includes(k),pattern=k=>Q[k][1].rep
 let k=pool.find(k=>can(k)&&!templates.has(pattern(k)))??pool.find(can)??pool.find(k=>!out.includes(k))
 if(k===undefined)break;templates.add(pattern(k));out.push(k)}
 return out}
+function enemyHP(i,t){
+const rank=Math.min(3,Math.floor(S.done.filter(x=>x!==i&&x!==11).length/3))
+return t===1?(i===11?180:[90,110,132,154][rank]):[50,70,90,110][rank]+(t===2?20:0)
+}
 function battle(type){
-let i=zone,n=type===1?(i===11?110:65):type===2?48:30
-B={type,i,hp:hp(),enemy:n,max:n,title:[foes[i],kings[i],'星輝の'+foes[i]][type],ids:deck(i,24),at:0,right:0,combo:0}
+let i=zone,n=enemyHP(i,type)
+B={type,i,hp:health(),enemy:n,max:n,heals:0,cuts:0,title:[foes[i],kings[i],'星輝の'+foes[i]][type],ids:battleDeck(i,type),at:0,right:0,combo:0}
 if(type===1)jingle(48,51,55,60);ask()}
 function practice(i){
 let ids=i<0?shuffle(S.wrong).slice(0,10):deck(i,5)
 if(!ids.length)return toast('解き直す問題はありません')
 B={type:3,i,ids,at:0,right:0,title:i<0?'解き直し':units[i]};ask()}
 function ask(){
-let b=B;b.k=b.ids[b.at];b.options=shuffle([2,3,4,5]);b.given=null;b.cut=[];renderBattle()}
+let b=B;b.k=b.ids[b.at];b.recovered=0;b.options=shuffle([2,3,4,5]);b.given=null;b.cut=[];renderBattle()}
 function renderBattle(){
 let b=B,q=Q[b.k],live=b.given===null,ok=b.given===2,fight=b.type<3
 let body='<div class="row"><div class="step grow">'+(fight?['BATTLE','BOSS BATTLE','RARE BATTLE'][b.type]:'TRAINING')+'　'+(b.at+1)+(fight?'':' / '+b.ids.length)+'</div>'+(live?btn(fight?'撤退':'中断','leave()','mini'):'')+'</div>'
 if(fight)body+='<div class="scene row '+(b.type===1?'boss':'')+'" style="margin:8px 0"><div class="art '+(!live&&ok?'hit':'')+'">'+sprite(b.i,b.type)+'</div><div class="grow">'+b.title+'　'+b.enemy+'/'+b.max+bar(b.enemy,b.max,'#ff8574')+'<div style="margin-top:6px">自分　HP '+b.hp+'/'+hp()+'　<span class="gold">'+(b.combo?b.combo+'連続！':'')+'</span></div>'+bar(b.hp,hp())+'</div></div>'
 else body+='<h3>'+b.title+'　'+b.right+'問正解</h3>'
+if(live&&fight)body+=turnInfo(b)+(S.recall.includes(b.k)?'<div class="gold">✦ ルクと復習した問題だ！</div>':'')
+if(b.study)body+='<div class="turn">HP '+health()+' / '+hp()+'　'+(live?'正解でHP＋20':b.recovered?'HP＋'+b.recovered:health()===hp()?'回復完了！':'HPは減らないよ')+'</div>'
 body+='<small>'+units[q[0]]+'</small><h3 style="margin:6px 0">'+escapeText(q[1])+'</h3>'
-if(live)body+='<div class="grid">'+b.options.map((k,j)=>b.cut.includes(k)?'<button disabled>―</button>':btn('<b>'+'ABCD'[j]+'</b> '+escapeText(q[k]),'answer('+k+')','choice')).join('')+'</div>'+(fight?'<div class="tabs">'+btn('回復薬 ×'+S.pots+'（HP＋30）','heal()','mini')+btn('二択にする（10 G）','cut()','mini')+'</div><small>正解で攻撃。ミスでHP −'+damage()+'　｜　所持金 '+S.g+' G</small>'+(S.doors.includes(b.i)&&!b.used?btn(relics[b.i]+' ｜ '+skills[effect(b.i)],'relic()','mini full good'):b.guard?'<div class="gold">防御中</div>':b.boost?'<div class="gold">攻撃強化中</div>':''):'')
-else body+='<div class="box '+(ok?'good':'bad')+'">'+(ok?'正解！'+(fight?'　'+b.power+' ダメージ！':''):'選んだ答え　'+escapeText(q[b.given])+(fight?'　HP −'+b.loss:''))+'</div><div class="note"><b>正解　'+escapeText(q[2])+'</b><br>'+escapeText(q[6])+'</div>'+btn(fight?(b.hp<=0?'作戦を立て直す':b.enemy<=0?'勝利！　報酬を受け取る':'次のターン　→'):(b.at+1===b.ids.length?'結果を見る':'次の問題　→'),'nextTurn()','primary full')
+if(live)body+='<div class="grid">'+b.options.map((k,j)=>b.cut.includes(k)?'<button disabled>―</button>':btn('<b>'+'ABCD'[j]+'</b> '+escapeText(q[k]),'answer('+k+')','choice')).join('')+'</div>'+(fight?'<div class="tabs">'+(b.heals<2?btn('薬 ×'+S.pots+'　HP＋30（残'+(2-b.heals)+'回）','heal()','mini'):'<button disabled>薬 使用済み</button>')+(b.cuts<2&&!b.cut.length?btn('二択 10G（残'+(2-b.cuts)+'回）','cut()','mini'):'<button disabled>二択 使用済み</button>')+'</div><small>撃破時は反撃なし　｜　所持金 '+S.g+' G</small>'+(S.doors.includes(b.i)&&!b.used?btn(relics[b.i]+' ｜ '+skills[effect(b.i)],'relic()','mini full good'):b.guard?'<div class="gold">防御中</div>':b.boost?'<div class="gold">攻撃強化中</div>':''):'')
+else body+='<div class="box '+(ok?'good':'bad')+'">'+(ok?'正解！'+(fight?'　'+b.power+' ダメージ！':''):'選んだ答え　'+escapeText(q[b.given]) )+(fight?'<br>'+resultInfo(b,ok):'')+'</div><div class="note"><b>正解　'+escapeText(q[2])+'</b><br>'+escapeText(q[6])+'</div>'+btn(fight?(b.hp<=0?'作戦を立て直す':b.enemy<=0?'勝利！　報酬を受け取る':'次のターン　→'):(b.at+1===b.ids.length?'結果を見る':'次の問題　→'),'nextTurn()','primary full')
 show(body,false,false)}
-function leave(){show('<h2>ここで中断する？</h2><p>解答した記録は残ります。再挑戦は最初からです。</p><div class="grid">'+btn('続ける','renderBattle()','primary')+btn('中断する','hide()')+'</div>',false,false)}
+function leave(){show('<h2>ここで中断する？</h2><p>解答と現在のHPは保存されます。再挑戦すると敵のHPは全回復します。</p><div class="grid">'+btn('続ける','renderBattle()','primary')+btn('中断する','hide()')+'</div>',false,false)}
 function relic(){
 if(!B||B.used||!S.doors.includes(B.i))return
 let kind=effect(B.i)
@@ -322,27 +376,29 @@ if(kind===1&&B.hp===hp())return toast('HPは満タンです')
 if(kind===1)B.hp=Math.min(hp(),B.hp+40)
 if(kind===0)B.guard=true
 if(kind===2)B.boost=true
-B.used=true;jingle(64,71,76);renderBattle();toast(relics[B.i]+'を使った！')}
-function damage(){return B.guard?0:B.type===1?(B.i===11?26:22):18}
-function heal(){if(S.pots<=0||B.hp>=hp())return toast(S.pots?'HPは満タンです':'回復薬が足りません');S.pots--;B.hp=Math.min(hp(),B.hp+30);save();jingle(72,76);renderBattle()}
-function cut(){if(B.cut.length)return toast('すでに二択です');if(S.g<10)return toast('お金が足りません');S.g-=10;B.cut=shuffle([3,4,5]).slice(0,2);save();renderBattle()}
+B.used=true;keepHealth(B);save();jingle(64,71,76);renderBattle();toast(relics[B.i]+'を使った！')}
+
+function heal(){if(B.heals>=2)return;if(S.pots<=0||B.hp>=hp())return toast(S.pots?'HPは満タンです':'回復薬が足りません');B.heals++;S.pots--;B.hp=Math.min(hp(),B.hp+30);keepHealth(B);save();jingle(72,76);renderBattle()}
+function cut(){if(B.cuts>=2)return;if(B.cut.length)return toast('すでに二択です');if(S.g<10)return toast('お金が足りません');B.cuts++;S.g-=10;B.cut=shuffle([3,4,5]).slice(0,2);save();renderBattle()}
 function answer(k){
-let b=B;if(b.given!==null)return;b.given=k;let idx=Q[b.k][0];S.logs[idx][1]++;S.total++;add(S.seen,b.k)
+let b=B;if(b.given!==null)return;if(b.type<3)S.recall=S.recall.filter(x=>x!==b.k);b.given=k;let idx=Q[b.k][0];S.logs[idx][1]++;S.total++;add(S.seen,b.k)
 if(k===2){b.right++;S.logs[idx][0]++;S.wrong=S.wrong.filter(x=>x!==b.k);jingle(72,79)
-if(b.type<3){b.combo++;b.power=atk()+Math.min(6,2*(b.combo-1))+(b.boost?15:0);b.boost=false;b.enemy=Math.max(0,b.enemy-b.power)}}
-else{add(S.wrong,b.k);note(42,.4,.06,'sawtooth');if(b.type<3){b.combo=0;b.loss=damage();b.hp=Math.max(0,b.hp-b.loss);b.guard=false}}
-save();renderBattle()}
+if(b.study){S.recall=[b.k,...S.recall.filter(x=>x!==b.k)].slice(0,2);b.recovered=Math.min(20,S.wounds);S.wounds-=b.recovered}
+if(b.type<3){b.combo++;b.power=atk()+Math.min(6,2*(b.combo-1))+(b.boost?15:0);b.boost=false;b.enemy=Math.max(0,b.enemy-b.power);b.loss=b.enemy?counter(b,b.combo):0;b.hp-=b.loss}}
+else{add(S.wrong,b.k);note(42,.4,.06,'sawtooth');if(b.type<3){b.combo=0;b.blocked=b.guard;b.loss=damage();b.hp=Math.max(0,b.hp-b.loss);b.guard=false}}
+if(b.type<3)keepHealth(b);save();renderBattle()}
 function nextTurn(){
 let b=B;b.at++
 if(b.type===3){if(b.at<b.ids.length)return ask()
-let xp=b.right*4;S.xp+=xp;S.g+=b.right*2;save();hide();show('<h2>トレーニング完了！</h2><div class="note">'+b.ids.length+'問中 '+b.right+'問正解　＋'+xp+' XP<br>解き直し待ち　'+S.wrong.length+'問</div>'+btn('記録を見る','record()','primary full')+btn('探索へ戻る','hide()','full'));return}
-if(b.hp<=0){jingle(55,52,48);hide();show('<h2>ルクが救出してくれた！</h2><p>次はHP満タンで挑めるよ。間違えた問題を復習してみよう。</p>'+btn('もう一度挑む','battle('+b.type+')','primary full')+btn('解き直す','practice(-1)','full'));return}
-if(b.enemy>0){if(b.at===b.ids.length)b.ids.push(...deck(b.i,20));return ask()}
+let xp=b.right*(S.labs.includes(0)?5:4),bonus=b.i<0?b.right*3:0;S.xp+=xp;S.g+=b.right*2+bonus;save();hide();show('<h2>トレーニング完了！</h2><div class="note">'+b.ids.length+'問中 '+b.right+'問正解　＋'+xp+' XP　＋'+(b.right*2+bonus)+' G<br>解き直し待ち　'+S.wrong.length+'問</div>'+(b.study?'<p>現在のHP '+health()+'/'+hp()+'</p>'+btn('ルクともう5問','study()','primary full'):btn('記録を見る','record()','primary full'))+btn('探索へ戻る','hide()','full'));return}
+if(b.hp<=0){jingle(55,52,48);hide();show('<h2>ルクが救出してくれた！</h2><p>HPを半分まで回復したよ（'+health()+'/'+hp()+'）。復習でさらに回復できるよ。</p>'+btn('ルクと復習して回復','study()','primary full')+btn('もう一度挑む','battle('+b.type+')','full'));return}
+if(b.enemy>0){if(b.at===b.ids.length)b.ids.push(...battleDeck(b.i,b.type));return ask()}
 let i=b.i,t=b.type,old=level(),first=![S.wins,S.done,S.rare][t].includes(i);add([S.wins,S.done,S.rare][t],i)
-let xp=[25,60,40][t],cash=[20,45,35][t];S.xp+=xp;S.g+=cash
+let xp=[25,60,40][t],cash=(first?[20,45,35]:[8,18,14])[t];S.xp+=xp;S.g+=cash
+if(t===1)S.wounds=0
 if(t===1&&b.at===b.right)add(S.stars,i)
 land(i);jingle(60,64,67,72,76,79)
-show('<div class="step">VICTORY　/　'+b.right+' 正解 ・ '+(b.at-b.right)+' ミス</div><h2>'+b.title+'に勝利！</h2><div class="row"><div class="art">'+sprite(i,t)+'</div><div>＋'+xp+' XP　＋'+cash+' G<br>'+(level()>old?'レベルアップ！ Lv. '+level()+'<br>':'')+(first?'図鑑に登録！':'')+'</div></div><div class="note">'+(t===1?(first?'星の結晶を手に入れた！　'+S.done.length+' / 12<br>':'')+(b.at===b.right?'★ ノーミス達成！<br>':'')+'島の左端に秘境が出現。'+(S.done.length===11?' 星蝕の城への道が開いた！':''):t===2?'レア魔物と友だちになった！':S.doors.includes(i)?'守護者への道が開いた！':'装置を解除して守護者に挑もう。')+'</div>'+(t===1&&i===11?btn('王の記憶を開く','ending()','primary full'):btn('島を探索する','hide()','primary full'))+btn('世界地図へ','world()','full'),false,t!==1||i!==11)}
+show('<div class="step">VICTORY　/　'+b.right+' 正解 ・ '+(b.at-b.right)+' ミス</div><h2>'+b.title+'に勝利！</h2><p>'+(t===1?'島を守った！ HP全回復':'次の戦闘にHPを引き継ぐよ')+'　'+health()+'/'+hp()+'</p><div class="row"><div class="art">'+sprite(i,t)+'</div><div>＋'+xp+' XP　＋'+cash+' G<br>'+(level()>old?'レベルアップ！ Lv. '+level()+'<br>':'')+(first?'図鑑に登録！':'')+'</div></div><div class="note">'+(t===1?(first?'星の結晶を手に入れた！　'+S.done.length+' / 12<br>':'')+(b.at===b.right?'★ ノーミス達成！<br>':'')+'島の左端に秘境が出現。'+(S.done.length===11?' 星蝕の城への道が開いた！':''):t===2?'レア魔物と友だちになった！':S.doors.includes(i)?'守護者への道が開いた！':'装置を解除して守護者に挑もう。')+'</div>'+(t===1&&i===11?btn('王の記憶を開く','ending()','primary full'):btn('島を探索する','hide()','primary full'))+btn('世界地図へ','world()','full'),false,t!==1||i!==11)}
 function ending(n){
 if(n===undefined)return show('<h2>最後に残すもの</h2><div class="note">「失敗を忘れれば、もう誰も傷つかないと思った」<br>王の手には、何度も書き直された実験ノートがあった。ルクがそっと尋ねた。「このノート、どうしようか？」</div>'+btn('王と一緒に続きを書く','ending(0)','primary full')+btn('世界中の人に読んでもらう','ending(1)','full')+(S.rare.length===12?btn('12体の仲間を呼ぶ','ending(2)','full'):'<small>すべての秘境を巡ると、もう一つの選択が現れる。</small>'),false,false)
 add(S.ending,n);save();jingle(60,64,67,72,79,76,84)
@@ -355,12 +411,64 @@ while(steps.length){let d=steps.splice(rnd(steps.length),1)[0],n=j+d;if(n<0||n>4
 dig(player,0);exits.sort((a,b)=>b[1]-a[1]);exits=exits.map(x=>x[0]);keys=[exits[2],exits[6]];drawMaze()}
 function drawMaze(){let adj=n=>Math.abs(n%7-player%7)+Math.abs(Math.floor(n/7)-Math.floor(player/7))===1
 show('<div class="step">SECRET　/　'+num(zone+1)+'</div><h2>星晶の迷宮　<span class="gold">鍵 '+(2-keys.length)+'/2</span></h2><p>明るい隣のマスへ進み、金の鍵を2つ集めて魔物のもとへ。迷宮を出ると入口に戻ります。</p><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;width:min(100%,52vh);margin:auto">'+maze.map((v,j)=>'<button style="aspect-ratio:1;padding:0;border-radius:4px;display:grid;place-items:center;background:'+(v?adj(j)?'#258977':'#284a6a':'#06172c')+';opacity:1;border:1px solid '+(v&&adj(j)?'#89ffe4':'#122844')+'" '+(v&&adj(j)?'onclick="walk('+j+')"':'disabled')+' aria-label="マス'+j+'">'+(j===player?sprite(S.color,3):j===exits[0]?sprite(zone,2):keys.includes(j)?'<svg viewBox="0 0 24 24" stroke="#ffcf4c" fill="none" stroke-width="3"><circle cx="8" cy="8" r="5"/><path d="M12 12l9 9m-6-6 3-3m0 6 3-3"/></svg>':'')+'</button>').join('')+'</div>')}
-function walk(j){if(j===exits[0]&&!keys.length)return battle(2)
+function walk(j){if(j===exits[0]&&!keys.length)return prepareFight(2)
 if(keys.includes(j)){keys=keys.filter(k=>k!==j);jingle(72,79)}else note(60)
 if(j===exits[0])toast('まだ鍵が足りない。通り抜けて探そう')
 player=j;drawMaze()}
+const facilities=[
+['実験室',100,'練習・解き直しの正解が1問5 XPに。'],
+['飼育室',160,'倒した魔物を1体選んで島の旅のお供に。'],
+['天文台',210,'研究所の空を朝・夕・星夜に切り替え。'],
+['標本館',280,'攻略した島のジオラマを集めよう。1点60 G。']]
+function labLink(){return btn('自分の研究所へ　'+S.labs.length+'/4 棟　›','lab()','primary full')+'<p class="thin">建設は任意。装備を先に強くしても大丈夫。</p>'}
+function companion(){return S.pet<12?'<div class="buddy" title="'+foes[S.pet]+'">'+sprite(S.pet,S.rare.includes(S.pet)?2:0)+'</div>':''}
+function drawLab(){
+let old=ctx;ctx=$('#vista').getContext('2d');seed=111;let sky=S.sky
+r(0,0,300,99,['#55bdec','#e48275','#1d2859'][sky]);oval(249,23,13,13,sky===2?'#fffde9':'#ffe472')
+if(sky===2){oval(244,20,12,12,'#1d2859');for(let j=0;j<75;j++)r(rnd(299),rnd(51),1,1,'#ffe4a8')}
+else for(let x of [27,94,138,207,280]){let y=8+rnd(27);oval(x,y,17,3,'#fff9db');oval(x-4,y-3,8,4,'#fff9db')}
+for(let j=0;j<11;j++)tri(j*31,30+rnd(20),44,48,'#427698','#39638c')
+r(0,64,300,35,'#217f79');r(0,68,300,28,'#81c760');r(0,86,300,6,'#f6c785')
+for(let x of [4,12,76,127,180,234,290])tree(x,74)
+tower(47,79,23,'#f86445')
+for(let i=0;i<4;i++){
+let x=99+52*i;r(x-4,78,9,9,'#f6c785')
+if(!S.labs.includes(i)){r(x-14,76,29,3,'#9d895e');r(x-1,65,2,12,'#715044');r(x-7,61,15,8,'#fed877');continue}
+let c=['#55ceeb','#f2a560','#b5a2ff','#ff7397'][i]
+r(x-19,54,39,25,'#344363');r(x-17,56,35,21,'#ffedb6')
+tri(x,35,22,20,c,'#536ba0')
+for(let k of [-12,12]){r(x+k-3,60,7,9,'#39719e');r(x+k-2,61,3,6,c)}
+r(x-4,65,9,14,'#81445a');r(x+1,71,2,2,'#ffda67')
+if(i===0){crystal(x,52,22)}
+if(i===1){tree(x-17,78);tree(x+17,78)}
+if(i===2){oval(x,52,18,18,'#777aba');oval(x-3,47,12,12,'#b2b9fc');for(let j=0;j<15;j++)r(x+j,45-j,7,7,'#354374');r(x+14,29,8,5,'#8ffafa')}
+if(i===3)for(let k of [-16,-8,8,16])r(x+k-1,55,4,23,'#fffafa')
+}
+ctx=old}
+function lab(tab=0,party=false){
+let out='<div class="step">SCIENCE LAB　/　'+S.labs.length+' 棟</div><h2>'+['星の研究小屋','星の研究所','海辺の研究所','星灯りの研究団地','十二島科学都市'][S.labs.length]+'　<span class="gold">'+S.g+' G</span></h2><div class="salute"><canvas class="labpic" id="vista" width="300" height="99"></canvas>'+(party?Array.from({length:22},(_,j)=>'<i style="left:'+((j*47)%95)+'%;top:'+((j*13)%48+12)+'%;animation-delay:-'+j*.18+'s">✦</i>').join(''):'')+'</div><div class="tabs">'+btn('‹ 店','shop()','mini')+['建設','飼育','展示 '+S.exhibits.length+'/12','空'].map((s,j)=>btn(s,'lab('+j+')',tab===j?'primary mini':'mini')).join('')+'</div>'
+if(tab===0)out+=facilities.map(([title,cost,desc],i)=>'<div class="labrow"><div><b>'+title+'</b><small>'+desc+'</small></div>'+(S.labs.includes(i)?'<span>✓ 完成</span>':btn(cost+' G','quote('+i+')','mini'))+'</div>').join('')+'<small>好きな順で建設できます。4棟そろうと星祭りを開催できます。</small>'
+else if(!S.labs.includes([0,1,3,2][tab]))out+='<div class="box">「建設」で'+facilities[[0,1,3,2][tab]][0]+'を建てよう。</div>'
+else if(tab===1)out+='<p>旅のお供を選ぼう。秘境を制覇するとレアな姿に変わるよ。</p><div class="catalog">'+S.wins.map(i=>btn(sprite(i,S.rare.includes(i)?2:0)+foes[i],'buddy('+i+')','exhibit '+(i===S.pet?'good':''))).join('')+'</div>'+(S.wins.length?btn('お供を休ませる','buddy(12)','full'):'魔物を倒すと仲間が増えます。')
+else if(tab===2)out+='<small>クリアした島を再現。全12点をそろえると称号「星の学芸員」を獲得！</small>'+(S.exhibits.length===12?'<h3 class="gold">★ 星の学芸員</h3>':'')+'<div class="catalog">'+names.map((name,i)=>'<button class="exhibit" '+(S.done.includes(i)?'onclick="quote('+(i+4)+')"':'disabled')+'><canvas width="124" height="84" id="isle'+i+'" style="height:auto;'+(S.exhibits.includes(i)?'':'filter:grayscale(1);opacity:.55')+'"></canvas>'+name+'<br>'+(S.exhibits.includes(i)?'展示中':S.done.includes(i)?'60 G':'未攻略')+'</button>').join('')+'</div>'
+else out+='<div class="tabs">'+['朝','夕暮れ','星夜'].map((name,i)=>btn(name,'S.sky='+i+';save();lab(3)',S.sky===i?'primary':'')).join('')+'</div>'
+if(S.labs.length===4)out+=btn('星祭りを開く　30 G','quote(16)','full')
+show(out);drawLab()
+if(tab===2&&S.labs.includes(3)){let old=ctx;names.forEach((_,i)=>{ctx=$('#isle'+i).getContext('2d');island(62,59,i)});ctx=old}}
+function buddy(i){S.pet=i;save();if(zone>=0)land(zone);lab(1)}
+function price(id){return id<4?facilities[id][1]:id===16?30:60}
+function quote(id){
+if(id>=4&&id<16&&S.exhibits.includes(id-4))return toast('すでに展示しています')
+let cost=price(id),tab=id<4||id===16?0:2
+if(cost>S.g)return toast('あと '+(cost-S.g)+' G 必要です')
+show('<h2>'+(id<4?facilities[id][0]+'を建設':id===16?'星祭りを開催':names[id-4]+'を展示')+'</h2><p>'+(id===16?'研究所で花火を楽しむ演出です。画面を離れると終了します。':id<4?facilities[id][2]:'ジオラマがカラーになります。')+'</p><div class="note">所持金　'+S.g+' G → '+(S.g-cost)+' G</div><div class="grid">'+btn('戻る','lab('+tab+')')+btn(cost+' G 使う','invest('+id+')','primary')+'</div>',false,false)}
+function invest(id){let cost=price(id)
+if(S.g<cost||id<4&&S.labs.includes(id)||id===16&&S.labs.length!==4||id>=4&&id<16&&(!S.labs.includes(3)||!S.done.includes(id-4)||S.exhibits.includes(id-4)))return
+if(id<4)add(S.labs,id);else if(id!==16)add(S.exhibits,id-4)
+S.g-=cost;save();hud();jingle(67,72,76,79,84);lab(id>=4&&id<16?2:0,id===16);toast(id<4?'新しい施設が完成！':id===16?'星祭りが始まった！':'展示が完成！')}
 function shop(){
-show('<h2>旅の道具屋　<span class="gold">'+S.g+' G</span></h2><div class="row scene"><div class="art">'+sprite(S.color,3)+'</div><div>Lv. '+level()+'　'+S.xp+' XP<br>攻撃力 '+atk()+'　最大HP '+hp()+'<br>回復薬 × '+S.pots+'</div></div><div class="box">装備は購入すると自動で装着されます。<br>島の道具　'+S.doors.length+' / 12<br><small>'+S.doors.map(i=>relics[i]).join(' ・ ')+'</small></div>'+['星の剣　攻撃力＋2','竜の鎧　最大HP＋12','回復薬　HPを30回復'].map((s,j)=>{let n=[S.steel,S.coat,0][j];return btn(s+'　'+(n===3?'最大強化':(j===2?'15':'Lv.'+(n+1)+'　'+(60+40*n))+' G'),'buy('+j+')','full')}).join('')+'<h3 style="margin-top:18px">マントを着替える</h3><div class="tabs">'+[0,1,3,4,5,10].map(j=>btn('<span style="display:inline-block;width:40px;height:40px">'+sprite(j,3)+'</span>','dress('+j+')',j===S.color?'primary mini':'mini')).join('')+'</div>')}
+show('<h2>旅の道具屋　<span class="gold">'+S.g+' G</span></h2>'+labLink()+'<div class="row scene"><div class="art">'+sprite(S.color,3)+'</div><div>Lv. '+level()+'　'+S.xp+' XP<br>攻撃力 '+atk()+'　HP '+health()+'/'+hp()+'<br>回復薬 × '+S.pots+'</div></div><div class="box">装備は購入すると自動で装着されます。<br>島の道具　'+S.doors.length+' / 12<br><small>'+S.doors.map(i=>relics[i]).join(' ・ ')+'</small></div>'+['星の剣　攻撃力＋2（上限16）','竜の鎧　最大HP＋12','回復薬　HPを30回復'].map((s,j)=>{let n=[S.steel,S.coat,0][j];return btn(s+'　'+(n===3?'最大強化':(j===2?'15':'Lv.'+(n+1)+'　'+(60+40*n))+' G'),'buy('+j+')','full')}).join('')+btn('回復薬を1個売る（＋5 G）','sellPot()','full')+'<h3 style="margin-top:18px">マントを着替える</h3><div class="tabs">'+[0,1,3,4,5,10].map(j=>btn('<span style="display:inline-block;width:40px;height:40px">'+sprite(j,3)+'</span>','dress('+j+')',j===S.color?'primary mini':'mini')).join('')+'</div>')}
+function sellPot(){if(!S.pots)return toast('回復薬がありません');S.pots--;S.g+=5;save();hud();shop();toast('回復薬を1個売りました　＋5 G')}
 function dress(j){S.color=j;save();if(zone<0)world();else land(zone);shop()}
 function buy(j){let n=[S.steel,S.coat,0][j],cost=j===2?15:60+n*40;if(n===3)return toast('最大まで強化しました');if(S.g<cost)return toast('お金が足りません');S.g-=cost;S[['steel','coat','pots'][j]]++;save();hud();shop();jingle(69,76);toast('購入しました！')}
 function book(){show('<h2>魔物図鑑　'+(S.wins.length+S.done.length+S.rare.length)+' / 36</h2><p>魔物・守護者・秘境の仲間　｜　★ は守護者戦ノーミス</p>'+(S.done.includes(11)?btn('物語の結末　'+S.ending.length+' / 3','ending()','primary full'):'')+names.map((n,i)=>'<div style="margin:14px 0 5px">'+num(i+1)+'　'+n+(S.stars.includes(i)?' ★':'')+'</div><div class="catalog">'+[S.wins,S.done,S.rare].map((a,j)=>'<div class="'+(a.includes(i)?'':'dim')+'">'+sprite(i,j)+(a.includes(i)?[foes[i],kings[i],'星輝の'+foes[i]][j]:'？？？')+'</div>').join('')+'</div>').join(''),true)}
